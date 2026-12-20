@@ -1,0 +1,50 @@
+{
+    "server": {
+        "host": "0.0.0.0",
+        "port": 8080,
+        "tls": {
+            "http_port": 8081,
+            "enabled": false,
+            "cert_file": "certs/cert.pem",
+            "key_file": "certs/key.pem"
+        }
+    },
+    "idp_database": {
+        "host": "localhost",
+        "port": 5432,
+        "dbname": "idp",
+        "user": "idp",
+        "password": "idp",
+        "connection_limit": 10
+    },
+    "idp_redis": {
+        "host": "localhost",
+        "port": 6379
+    },
+    "reg_database": {
+        "host": "localhost",
+        "port": 5433,
+        "dbname": "reg",
+        "user": "reg",
+        "password": "reg",
+        "connection_limit": 10
+    },
+    "counter_database": {
+        "host": "localhost",
+        "port": 5434,
+        "dbname": "counter",
+        "user": "counter",
+        "password": "counter",
+        "connection_limit": 10
+    },
+    "queue_redis": {
+        "host": "localhost",
+        "port": 6380
+    },
+    "jwt": {
+        "jwtSecret": "123",
+        "jwtIssuer": "ev",
+        "jwtAuthTokenValidityMinutes": 10,
+        "jwtRefreshTokenValidityMinutes": 30
+    }
+}

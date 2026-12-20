@@ -1,0 +1,38 @@
+<!-- templates/signup.html -->
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Регистрация</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>Регистрация</h1>
+        {{if .ErrorMsg}}
+        <div class="error-message">{{.ErrorMsg}}</div>
+        {{end}}
+        <form action="/user/register/submit" method="POST">
+            <div class="form-group">
+                <label for="login">Логин:</label>
+                <input type="text" id="login" name="login" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Пароль:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <div class="form-group">
+                <label for="password_confirm">Подтверждение пароля:</label>
+                <input type="password" id="password_confirm" name="password_confirm" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+        </form>
+        <div class="links">
+            <a href="/user/signin">Уже есть аккаунт? Войти</a>
+        </div>
+    </div>
+</body>
+
+</html>

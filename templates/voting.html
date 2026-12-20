@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+
+
+<head>
+    <meta charset="UTF-8">
+    <title>Голосование</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-sha256/0.9.0/sha256.min.js"></script>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/pages/voting.css">
+</head>
+
+<body>
+    <div class="header">
+        <div class="brand">Система EV</div>
+        <div class="nav">
+            <a href="/user/profile" class="nav-link">Профиль</a>
+            <form action="/user/logout" method="POST" style="display: inline;">
+                <button type="submit" class="btn btn-danger">Выйти</button>
+            </form>
+        </div>
+    </div>
+    <div class="container">
+        <div class="right">
+            <div class="voting-form">
+                <div class="voting-title">{{.Voting.Name}}</div>
+                <div class="voting-question">{{.Voting.Question}}</div>
+
+                <div class="previous-vote" style="display: none;">
+
+                    <div class="previous-vote-item">
+                        <h3>Отслеживание предыдщуего голоса доступно по QR-коду</h3>
+                        <div class="qr-container">
+                            <a href="/voting/"><canvas id="previous-vote-qr"></canvas></a>
+                        </div>
+                        <div class="vote-details">
+                            <code class="previous-vote-label-preview label-preview"></code>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <form id="votingForm" action="/voting/subscribe" method="post">
+                    <input type="hidden" name="voting_id" value="{%voting_id%}">
+                    <input type="hidden" name="encrypted_vote" id="encryptedVote">
+                    <input type="hidden" name="proof_e" id="proofE">
+                    <input type="hidden" name="proof_z" id="proofZ">
+                    <input type="hidden" name="proof_a" id="proofA">
+                    {{range .Options}}
+                    <div class="option">
+                        <input type="radio" id="option{{.OptionIndex}}" name="vote" value="{{.OptionIndex}}">
+                        <label for="option{{.OptionIndex}}">{{.OptionText}}</label>
+                    </div>
+                    {{end}}
+
+                    <button type="button" class="button processVotingButton">Отправить голос</button>
+                </form>
+
+                <div id="votingProcess" style="display: none;">
+                    <h2>Процесс отправки голоса</h2>
+                    <div class="voting-steps">
+                        <div class="step" id="step1">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h3>Шифрование голоса</h3>
+                                <div class="step-status">Ожидание...</div>
+
+                            </div>
+                            <div class="error-message" style="display: none;"></div>
+                        </div>
+                        <div class="step" id="step2">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h3>Подпись Регистратора</h3>
+                                <div class="step-status">Ожидание...</div>
+                                <div class="step-details" style="display: none;">
+                                    <p>Подпись (первые 20 символов):</p>
+                                    <code class="signature-preview"></code>
+
+                                </div>
+                                <div class="error-message" style="display: none;"></div>
+                            </div>
+                        </div>
+                        <div class="step" id="step3">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h3>Отправка Счетчику</h3>
+                                <div class="step-status">Ожидание...</div>
+                                <div class="step-details" style="display: none;">
+                                    <p>Ответ Счетчика:</p>
+                                    <code class="counter-response"></code>
+                                </div>
+                                <div class="error-message" style="display: none;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="voting-result" style="display: none;">
+                        <h3>Ваш голос успешно принят!</h3>
+                        <div class="ballot-label">
+                            <p>Ваш уникальный идентификатор бюллетеня:</p>
+                            <a href="/voting/"><canvas id="qrcode"></canvas></a>
+                            <code class="label-preview label-new"></code>
+                            <p>Наведите камеру на QR-код для проверки голоса или перейдите по ссылке выше внутри QR-кода
+                            </p>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmationModal" class="modal">
+        <div class="modal-content">
+            <p>Точно отправить голос?</p>
+            <div class="modal-buttons">
+                <button class="modal-button confirm">Да</button>
+                <button class="modal-button cancel">Нет</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/static/js/math.js"></script>
+    <script type="module" src="/static/js/rsa.js"></script>
+    <script type="module" src="/static/js/zkp.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+    <script type="module">
+        import { initializeVoting } from '/static/js/voting.js';
+        import { base64ToBigInt } from '/static/js/math.js';
+
+        const EV_STATIC_PARAMS = {
+            voting_id: Number('{{.Voting.ID}}'),
+            options_amount: Number('{{len .Voting.Options}}'),
+            pailierPublicKey: {
+                n: base64ToBigInt('{{.Crypto.PaillierN}}'),
+                g: base64ToBigInt('{{.Crypto.PaillierN}}') + 1n
+            },
+            rsaSignPublicKey: {
+                n: base64ToBigInt('{{.Crypto.RsaN}}'),
+                e: base64ToBigInt('{{.Crypto.RsaE}}')
+            },
+            challenge_bits: Number('{{.Crypto.ChallengeBits}}'),
+            base: BigInt('{{.Crypto.Base}}'),
+            re_voting_multiplier: BigInt('{{.Crypto.ReVotingMultiplier}}')
+        }
+
+
+        console.log("EV_STATIC_PARAMS: ", EV_STATIC_PARAMS);
+
+        // Инициализация после загрузки DOM
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeVoting(EV_STATIC_PARAMS);
+
+            // Генерация QR-кодов для предыдущих голосов
+            document.querySelectorAll('.previous-vote-qr').forEach(canvas => {
+                const label = canvas.dataset.label;
+                QRCode.toCanvas(canvas, window.location.origin + '/voting/' + label, {
+                    width: 150,
+                    margin: 2,
+                    color: {
+                        dark: '#000000',
+                        light: '#ffffff'
+                    }
+                });
+            });
+        });
+
+
+
+
+
+
+    </script>
+</body>
+
+</html>
